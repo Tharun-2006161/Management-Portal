@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model users {
+  id             String       @id @default(uuid()) @db.Uuid
+  name           String
+  email          String       @unique
+  password_hash  String?
+  oauth_provider String?
+  oauth_id       String?
+  created_at     DateTime     @default(now())
+  updated_at     DateTime     @updatedAt
+
+  roles          user_roles[]
+  grants         grants[]     @relation("GrantorGrants")
+  applications   applications[] @relation("GranteeApplications")
+}
+
+model roles {
+  id    String       @id @default(uuid()) @db.Uuid
+  name  String       @unique
+  users user_roles[]
+}
+
+model user_roles {
+  user_id String @db.Uuid
+  role_id String @db.Uuid
+
+  user users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  role roles @relation(fields: [role_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, role_id])
+}
+
+model grants {
+  id          String   @id @default(uuid()) @db.Uuid
+  title       String
+  description String
+  amount      Float
+  grantor_id  String   @db.Uuid
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  grantor      users          @relation("GrantorGrants", fields: [grantor_id], references: [id], onDelete: Cascade)
+  applications applications[]
+}
+
+model applications {
+  id         String   @id @default(uuid()) @db.Uuid
+  grant_id   String   @db.Uuid
+  grantee_id String   @db.Uuid
+  proposal   String
+  status     String   @default("submitted") // submitted, under_review, approved, rejected
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  grant   grants @relation(fields: [grant_id], references: [id], onDelete: Cascade)
+  grantee users  @relation("GranteeApplications", fields: [grantee_id], references: [id], onDelete: Cascade)
+}
